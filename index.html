@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Importador de NFe - Ajuste de Produtos e Etiquetas</title>
+    
+    <!-- Bulma CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="main-container">
+        <div class="container">
+            <!-- Header -->
+            <div class="has-text-centered mb-5">
+                <h1 class="title is-1 has-text-white">
+                    <i class="fas fa-file-invoice"></i>
+                    Importador de NFe com Etiquetas
+                </h1>
+                <p class="subtitle is-4 has-text-white-ter">
+                    Importe XML de NFe, ajuste preços e imprima etiquetas com código de barras
+                </p>
+            </div>
+
+            <!-- Upload Area -->
+            <div class="card" id="uploadCard">
+                <div class="card-content">
+                    <div class="upload-area" id="uploadArea">
+                        <input type="file" id="xmlFileInput" accept=".xml" style="display: none;">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p class="title is-5">Arraste o arquivo XML da NFe aqui</p>
+                        <p class="subtitle is-6">ou clique para selecionar</p>
+                        <button class="button is-primary is-medium mt-3" onclick="document.getElementById('xmlFileInput').click()">
+                            <span class="icon">
+                                <i class="fas fa-file-upload"></i>
+                            </span>
+                            <span>Selecionar XML</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NFe Info -->
+            <div id="nfeInfoSection" style="display: none;">
+                <div class="nfe-info-card">
+                    <h2 class="title is-4 has-text-white mb-4">
+                        <i class="fas fa-info-circle"></i> Informações da NFe
+                    </h2>
+                    <div class="columns">
+                        <div class="column">
+                            <div class="nfe-info-item">
+                                <span class="nfe-info-label">Número:</span>
+                                <span id="nfeNumero">-</span>
+                            </div>
+                            <div class="nfe-info-item">
+                                <span class="nfe-info-label">Série:</span>
+                                <span id="nfeSerie">-</span>
+                            </div>
+                            <div class="nfe-info-item">
+                                <span class="nfe-info-label">Data Emissão:</span>
+                                <span id="nfeData">-</span>
+                            </div>
+                        </div>
+                        <div class="column">
+                            <div class="nfe-info-item">
+                                <span class="nfe-info-label">Emitente:</span>
+                                <span id="nfeEmitente">-</span>
+                            </div>
+                            <div class="nfe-info-item">
+                                <span class="nfe-info-label">CNPJ:</span>
+                                <span id="nfeCNPJ">-</span>
+                            </div>
+                            <div class="nfe-info-item">
+                                <span class="nfe-info-label">Valor Total:</span>
+                                <span id="nfeTotal">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Progress Indicator -->
+                <div class="progress-indicator">
+                    <div class="level">
+                        <div class="level-left">
+                            <div class="level-item">
+                                <strong>Progresso de Preenchimento:</strong>
+                            </div>
+                        </div>
+                        <div class="level-right">
+                            <div class="level-item">
+                                <span id="progressText">0 de 0 produtos</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="progress-bar-custom">
+                        <div class="progress-bar-fill" id="progressBar" style="width: 0%">
+                            0%
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products Table -->
+                <div class="card">
+                    <div class="card-content p-0">
+                        <div class="products-table-container">
+                            <div class="table-scroll">
+                                <table class="products-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 50px;">
+                                                <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                                            </th>
+                                            <th style="width: 50px;">#</th>
+                                            <th style="width: 120px;">Código</th>
+                                            <th style="min-width: 250px;">Produto</th>
+                                            <th style="width: 130px;">EAN-13</th>
+                                            <th style="width: 80px;">Qtd</th>
+                                            <th style="width: 130px;">Custo Unit.</th>
+                                            <th style="width: 130px;">Custo Total</th>
+                                            <th style="width: 150px;">Preço Venda*</th>
+                                            <th style="width: 100px;">Markup</th>
+                                            <th style="width: 100px;">Margem</th>
+                                            <th style="width: 130px;">Lucro Unit.</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="productsTableBody">
+                                        <!-- Products will be inserted here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="summary-card">
+                    <h3 class="title is-4 mb-4">
+                        <i class="fas fa-chart-line"></i> Resumo Geral
+                    </h3>
+                    <div class="summary-grid">
+                        <div class="summary-item">
+                            <div class="summary-label">Total de Produtos</div>
+                            <div class="summary-value" id="summaryTotalProducts">0</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Custo Total</div>
+                            <div class="summary-value" id="summaryTotalCost">R$ 0,00</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Receita Total</div>
+                            <div class="summary-value" id="summaryTotalRevenue">R$ 0,00</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Lucro Total</div>
+                            <div class="summary-value" id="summaryTotalProfit">R$ 0,00</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Margem Média</div>
+                            <div class="summary-value" id="summaryAvgMargin">0%</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="summary-label">Markup Médio</div>
+                            <div class="summary-value" id="summaryAvgMarkup">0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <button class="button is-danger is-large btn-icon" onclick="openLabelModal()">
+                        <span class="icon">
+                            <i class="fas fa-barcode"></i>
+                        </span>
+                        <span>Imprimir Etiquetas</span>
+                    </button>
+                    <button class="button is-success is-large btn-icon" onclick="saveProducts()">
+                        <span class="icon">
+                            <i class="fas fa-save"></i>
+                        </span>
+                        <span>Salvar Produtos</span>
+                    </button>
+                    <button class="button is-info is-large btn-icon" onclick="exportToExcel()">
+                        <span class="icon">
+                            <i class="fas fa-file-excel"></i>
+                        </span>
+                        <span>Exportar Excel</span>
+                    </button>
+                    <button class="button is-link is-large btn-icon" onclick="exportToCSV()">
+                        <span class="icon">
+                            <i class="fas fa-file-csv"></i>
+                        </span>
+                        <span>Exportar CSV</span>
+                    </button>
+                    <button class="button is-warning is-large btn-icon" onclick="applyMarkupToAll()">
+                        <span class="icon">
+                            <i class="fas fa-percent"></i>
+                        </span>
+                        <span>Aplicar Markup Global</span>
+                    </button>
+                    <button class="button is-light is-large btn-icon" onclick="resetImport()">
+                        <span class="icon">
+                            <i class="fas fa-redo"></i>
+                        </span>
+                        <span>Nova Importação</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Configuração de Etiquetas -->
+    <div class="modal" id="labelModal">
+        <div class="modal-background" onclick="closeLabelModal()"></div>
+        <div class="modal-card" style="width: 90%; max-width: 800px;">
+            <header class="modal-card-head">
+                <p class="modal-card-title">
+                    <i class="fas fa-tags"></i> Configurar Impressão de Etiquetas
+                </p>
+                <button class="delete" aria-label="close" onclick="closeLabelModal()"></button>
+            </header>
+            <section class="modal-card-body">
+                <div class="content">
+                    <div class="notification is-info is-light">
+                        <strong><i class="fas fa-info-circle"></i> Instruções:</strong>
+                        <ul class="mt-2">
+                            <li>Selecione os produtos que deseja imprimir etiquetas</li>
+                            <li>Defina a quantidade de etiquetas para cada produto</li>
+                            <li>O sistema irá gerar etiquetas A4 (3 colunas x 7 linhas = 21 etiquetas por página)</li>
+                            <li>Cada etiqueta contém: código de barras EAN-13, nome do produto e preço</li>
+                        </ul>
+                    </div>
+
+                    <div class="field">
+                        <label class="checkbox checkbox-label">
+                            <input type="checkbox" id="selectAllLabels" onchange="toggleSelectAllLabels()">
+                            <strong> Selecionar todos os produtos</strong>
+                        </label>
+                    </div>
+
+                    <hr>
+
+                    <div id="labelConfigList">
+                        <!-- Lista de produtos será inserida aqui -->
+                    </div>
+                </div>
+            </section>
+            <footer class="modal-card-foot">
+                <button class="button is-danger is-medium" onclick="generateLabels()">
+                    <span class="icon">
+                        <i class="fas fa-print"></i>
+                    </span>
+                    <span>Gerar e Imprimir Etiquetas</span>
+                </button>
+                <button class="button is-light" onclick="closeLabelModal()">Cancelar</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Área de Impressão (oculta) -->
+    <div id="printArea" style="display: none;"></div>
+
+    <!-- Notification Container -->
+    <div id="notificationContainer"></div>
+
+    <!-- SheetJS para exportar Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- JsBarcode para gerar códigos de barras -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
+    <script src="./script.js"></script>
+</body>
+</html>
